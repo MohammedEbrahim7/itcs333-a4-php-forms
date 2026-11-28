@@ -14,6 +14,54 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/validate.php';
 
 // TODO: implement the form handling here.
+function esc(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+$values = [
+    'name' => '',
+    'email' => '',
+    'message' => '',
+];
+
+$errors = [
+    'name' => '',
+    'email' => '',
+    'message' => '',
+];
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $values['name'] = is_string($_POST['name'] ?? null) ? $_POST['name'] : '';
+    $values['email'] = is_string($_POST['email'] ?? null) ? $_POST['email'] : '';
+    $values['message'] = is_string($_POST['message'] ?? null) ? $_POST['message'] : '';
+
+    if (!validate_required($values['name'])) {
+        $errors['name'] = 'Name is required.';
+    } elseif (!validate_length($values['name'], 2, 60)) {
+        $errors['name'] = 'Name must be between 2 and 60 characters.';
+    }
+
+    if (!validate_required($values['email'])) {
+        $errors['email'] = 'Email is required.';
+    } elseif (!validate_email($values['email'])) {
+        $errors['email'] = 'Please enter a valid email address.';
+    }
+
+    if (!validate_required($values['message'])) {
+        $errors['message'] = 'Message is required.';
+    } elseif (!validate_length($values['message'], 10, 1000)) {
+        $errors['message'] = 'Message must be between 10 and 1000 characters.';
+    }
+
+    if ($errors['name'] === '' && $errors['email'] === '' && $errors['message'] === '') {
+        header('Location: success.php', true, 303);
+        exit;
+    }
+
+    http_response_code(200);
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -24,10 +72,22 @@ require_once __DIR__ . '/../src/validate.php';
 <body>
   <h1>Contact Us</h1>
   <!-- TODO: render the form, inline errors, and repopulated values -->
-  <form method="post" action="index.php">
-    <label>Name <input type="text" name="name"></label><br>
-    <label>Email <input type="email" name="email"></label><br>
-    <label>Message <textarea name="message"></textarea></label><br>
+  <form method="post" action="index.php" novalidate>
+    <label>Name <input type="text" name="name" value="<?= esc($values['name']) ?>"></label>
+    <?php if ($errors['name'] !== ''): ?>
+      <span class="error"><?= esc($errors['name']) ?></span>
+    <?php endif; ?><br>
+
+    <label>Email <input type="email" name="email" value="<?= esc($values['email']) ?>"></label>
+    <?php if ($errors['email'] !== ''): ?>
+      <span class="error"><?= esc($errors['email']) ?></span>
+    <?php endif; ?><br>
+
+    <label>Message <textarea name="message"><?= esc($values['message']) ?></textarea></label>
+    <?php if ($errors['message'] !== ''): ?>
+      <span class="error"><?= esc($errors['message']) ?></span>
+    <?php endif; ?><br>
+
     <button type="submit">Send</button>
   </form>
 </body>
